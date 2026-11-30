@@ -42,12 +42,20 @@ describe('App session shell', () => {
       screen.getByRole('button', { name: strings.instructions.continue }),
     )
 
-    // practice → baseline → stroop
+    // practice → baseline → stroop (titles in Portuguese, never the BlockId)
+    const nextBlockNames = [
+      strings.transition.blockName.baseline,
+      strings.transition.blockName.stroop,
+    ] as const
     for (let i = 0; i < 3; i += 1) {
       fireEvent.click(
         screen.getByRole('button', { name: FINISH_BLOCK }),
       )
       if (i < 2) {
+        expect(
+          screen.getByRole('heading', { name: nextBlockNames[i] }),
+        ).toBeInTheDocument()
+        expect(screen.queryByRole('heading', { name: 'baseline' })).toBeNull()
         fireEvent.click(
           screen.getByRole('button', { name: strings.transition.continue }),
         )

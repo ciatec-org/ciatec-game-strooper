@@ -19,6 +19,12 @@ export const strings = {
   },
   transition: {
     title: 'Próximo bloco',
+    /** Visible block names — never the English `BlockId` (SPEC-05). */
+    blockName: {
+      practice: 'Treino',
+      baseline: 'Linha de base',
+      stroop: 'Stroop',
+    },
     practice: 'Vamos treinar um pouco.',
     baseline: 'Agora vamos começar de verdade.',
     stroop: 'Última parte! Continue tocando na cor da tinta.',
