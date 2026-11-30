@@ -156,5 +156,149 @@ describe('useTrialRunner', () => {
     expect(records[0]?.playerResponse).toBe('red')
     expect(records[0]?.responseDevice).toBe('pointer')
   })
+
+  it('ignores respond() during fixation so timeout still counts as omission', async () => {
+    const records: TrialRecord[] = []
+    const stimuli = [stimulus] as const
+
+    const { result } = renderHook(() =>
+      useTrialRunner({
+        stimuli,
+        rng: () => 0,
+        feedback: false,
+        sessionOriginMs: 0,
+        onTrialComplete: (record) => {
+          records.push(record)
+        },
+      }),
+    )
+
+    expect(result.current.phase).toBe('fixation')
+    await act(async () => {
+      result.current.respond('red', performance.now())
+    })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ISI_MIN_MS)
+    })
+    await flushPaint()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STIMULUS_TIMEOUT_MS)
+    })
+
+    expect(records).toHaveLength(1)
+    expect(records[0]?.timedOut).toBe(true)
+    expect(records[0]?.playerResponse).toBeNull()
+    expect(records[0]?.responseTimeMs).toBeNull()
+  })
+
+  it('times out every trial in a short block and then completes', async () => {
+    const records: TrialRecord[] = []
+    let blockComplete = 0
+    const stimuli = [stimulus, stimulus, stimulus] as const
+
+    renderHook(() =>
+      useTrialRunner({
+        stimuli,
+        rng: () => 0,
+        feedback: false,
+        sessionOriginMs: 0,
+        onTrialComplete: (record) => {
+          records.push(record)
+        },
+        onBlockComplete: () => {
+          blockComplete += 1
+        },
+      }),
+    )
+
+    for (let i = 0; i < stimuli.length; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ISI_MIN_MS)
+      })
+      await flushPaint()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(STIMULUS_TIMEOUT_MS)
+      })
+    }
+
+    expect(records).toHaveLength(3)
+    expect(records.every((record) => record.timedOut)).toBe(true)
+    expect(blockComplete).toBe(1)
+  })
+
+  it('with feedback on, still emits one omission per trial (no skip)', async () => {
+    const records: TrialRecord[] = []
+    const stimuli = [stimulus, stimulus, stimulus, stimulus] as const
+    const feedbackMs = 300
+
+    renderHook(() =>
+      useTrialRunner({
+        stimuli,
+        rng: () => 0,
+        feedback: true,
+        feedbackMs,
+        sessionOriginMs: 0,
+        onTrialComplete: (record) => {
+          records.push(record)
+        },
+      }),
+    )
+
+    for (let i = 0; i < stimuli.length; i += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ISI_MIN_MS)
+      })
+      await flushPaint()
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(STIMULUS_TIMEOUT_MS)
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(feedbackMs)
+      })
+    }
+
+    expect(records).toHaveLength(stimuli.length)
+    expect(records.every((record) => record.timedOut)).toBe(true)
+  })
+
+  it('discards a tap before painted onset so the trial still times out as omission', async () => {
+    const records: TrialRecord[] = []
+    const stimuli = [stimulus] as const
+
+    const { result } = renderHook(() =>
+      useTrialRunner({
+        stimuli,
+        rng: () => 0,
+        feedback: false,
+        sessionOriginMs: 0,
+        onTrialComplete: (record) => {
+          records.push(record)
+        },
+      }),
+    )
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ISI_MIN_MS)
+    })
+    expect(result.current.phase).toBe('stimulus')
+
+    await act(async () => {
+      // timeStamp is before the upcoming paint onset on the fake clock.
+      result.current.respond('red', performance.now())
+    })
+
+    await flushPaint()
+    expect(records).toHaveLength(0)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(STIMULUS_TIMEOUT_MS)
+    })
+
+    expect(records).toHaveLength(1)
+    expect(records[0]?.timedOut).toBe(true)
+    expect(records[0]?.playerResponse).toBeNull()
+  })
 })
 

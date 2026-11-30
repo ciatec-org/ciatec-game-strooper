@@ -195,31 +195,59 @@ export function useTrialRunner(options: UseTrialRunnerOptions): TrialRunnerView 
     cancelPaintRef.current = onNextPaint((paintedAt) => {
       const onsetAbs = paintedAt
       const limit = timeoutMsRef.current
+      const deadline = onsetAbs + limit
       onsetAbsRef.current = onsetAbs
-      deadlineRef.current = onsetAbs + limit
+      deadlineRef.current = deadline
       dispatch({
         type: 'trial',
         event: { type: 'STIMULUS_PAINTED', t: relative(onsetAbs) },
       })
 
-      const delay = Math.max(0, deadlineRef.current - now())
+      // Response that landed in stimulus before paint (timing.md race).
+      const early = pendingResponseRef.current
+      if (early && early.t >= onsetAbs && early.t <= deadline) {
+        pendingResponseRef.current = null
+        dispatch({
+          type: 'trial',
+          event: {
+            type: 'RESPONSE',
+            color: early.color,
+            t: relative(early.t),
+            onsetMs: relative(onsetAbs),
+          },
+        })
+        return
+      }
+      // Fixation taps must not leak into the timeout race (timing.md §entrada).
+      pendingResponseRef.current = null
+
+      const delay = Math.max(0, deadline - now())
       timeoutIdRef.current = setTimeout(() => {
         const pending = pendingResponseRef.current
-        const deadline = deadlineRef.current
-        if (pending && deadline !== null && pending.t <= deadline) {
+        const openDeadline = deadlineRef.current
+        const openOnset = onsetAbsRef.current
+        pendingResponseRef.current = null
+        if (
+          pending &&
+          openDeadline !== null &&
+          openOnset !== null &&
+          pending.t >= openOnset &&
+          pending.t <= openDeadline
+        ) {
           dispatch({
             type: 'trial',
             event: {
               type: 'RESPONSE',
               color: pending.color,
               t: relative(pending.t),
+              onsetMs: relative(openOnset),
             },
           })
           return
         }
         dispatch({
           type: 'trial',
-          event: { type: 'TIMEOUT', t: relative(deadline ?? now()) },
+          event: { type: 'TIMEOUT', t: relative(openDeadline ?? now()) },
         })
       }, delay)
     })
@@ -255,12 +283,15 @@ export function useTrialRunner(options: UseTrialRunnerOptions): TrialRunnerView 
     completedIndexRef.current = index
 
     clearTimers()
-    onTrialCompleteRef.current(trial.record)
+    const record = trial.record
+    // Clear before advancing index so the next effect pass does not re-emit the
+    // same done trial (start's dispatch only applies on the following render).
+    dispatch({ type: 'clear' })
+    onTrialCompleteRef.current(record)
 
     const nextIndex = index + 1
     if (nextIndex >= stimuliRef.current.length) {
       setIsComplete(true)
-      dispatch({ type: 'clear' })
       onBlockCompleteRef.current?.()
       return
     }
@@ -282,22 +313,26 @@ export function useTrialRunner(options: UseTrialRunnerOptions): TrialRunnerView 
 
   const respond = useCallback(
     (color: ColorId, timeStamp: number) => {
-      pendingResponseRef.current = { color, t: timeStamp }
       const trial = trialRef.current
+      // Ignore outside stimulus (fixation / feedback / done). timing.md: no count.
       if (!trial || trial.phase !== 'stimulus') {
         return
       }
+      // Hold until paint if the tap beat onNextPaint; timeout/paint resolve the race.
+      pendingResponseRef.current = { color, t: timeStamp }
       if (onsetAbsRef.current === null) {
         return
       }
       const deadline = deadlineRef.current
       if (deadline !== null && timeStamp > deadline) {
+        pendingResponseRef.current = null
         return
       }
       if (timeoutIdRef.current !== null) {
         clearTimeout(timeoutIdRef.current)
         timeoutIdRef.current = null
       }
+      pendingResponseRef.current = null
       const onsetAbs = onsetAbsRef.current
       dispatch({
         type: 'trial',
