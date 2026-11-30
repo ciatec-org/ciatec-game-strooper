@@ -71,15 +71,6 @@ function App() {
           key={blockId}
           blockId={blockId}
           seed={rngSeed}
-          onTrialComplete={(record) => {
-            // T-03.2.2: observe timeout/omission in the browser (T-03.2.3 expands this).
-            console.log('[trial]', {
-              condition: record.stimulus.condition,
-              timedOut: record.timedOut,
-              playerResponse: record.playerResponse,
-              responseTimeMs: record.responseTimeMs,
-            })
-          }}
           onComplete={() => {
             dispatch({ type: 'BLOCK_COMPLETE' })
           }}

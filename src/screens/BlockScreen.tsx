@@ -45,7 +45,17 @@ export function BlockScreen({
     stimuli,
     rng,
     feedback: block?.feedback ?? false,
-    onTrialComplete: (record) => onTrialComplete?.(record),
+    onTrialComplete: (record) => {
+      // T-03.2.3: show condition, response and RT after each trial (M1).
+      console.log({
+        condition: record.stimulus.condition,
+        response: record.playerResponse,
+        rt: record.responseTimeMs,
+        isCorrect: record.isCorrect,
+        timedOut: record.timedOut,
+      })
+      onTrialComplete?.(record)
+    },
     onBlockComplete: onComplete,
   })
 
