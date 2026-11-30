@@ -20,7 +20,7 @@ export function TransitionScreen({
   return (
     <main className={styles.root}>
       <p className={styles.eyebrow}>{strings.transition.title}</p>
-      <h1 className={styles.title}>{blockId}</h1>
+      <h1 className={styles.title}>{strings.transition.blockName[blockId]}</h1>
       <p className={styles.body}>{TRANSITION_BODY[blockId]}</p>
       <button type="button" className={styles.button} onClick={onContinue}>
         {strings.transition.continue}

@@ -46,9 +46,10 @@ export function BlockScreen({
     rng,
     feedback: block?.feedback ?? false,
     onTrialComplete: (record) => {
-      // T-03.2.3: show condition, response and RT after each trial (M1).
+      // T-03.2.3 / T-03.3.1: log each trial so M1 validation can check GDD §2.3.
       console.log({
         condition: record.stimulus.condition,
+        isiMs: record.isiMs,
         response: record.playerResponse,
         rt: record.responseTimeMs,
         isCorrect: record.isCorrect,
