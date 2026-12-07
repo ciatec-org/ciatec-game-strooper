@@ -55,6 +55,10 @@ export interface SessionJson {
   trials: TrialJson[]
 }
 
+function round1(value: number | null): number | null {
+  return value === null ? null : Math.round(value * 10) / 10
+}
+
 export function scoreSummaryToJson(
   summary: ScoreSummary,
   byBlock?: Partial<Record<BlockId, ScoreSummary>>,
@@ -64,12 +68,12 @@ export function scoreSummaryToJson(
     total_correct: summary.totalCorrect,
     total_errors: summary.totalErrors,
     total_omissions: summary.totalOmissions,
-    mean_rt_congruent_ms: summary.meanRtCongruentMs,
-    mean_rt_incongruent_ms: summary.meanRtIncongruentMs,
-    mean_rt_neutral_ms: summary.meanRtNeutralMs,
-    stroop_interference_effect_ms: summary.stroopInterferenceEffectMs,
-    interference_vs_neutral_ms: summary.interferenceVsNeutralMs,
-    facilitation_vs_neutral_ms: summary.facilitationVsNeutralMs,
+    mean_rt_congruent_ms: round1(summary.meanRtCongruentMs),
+    mean_rt_incongruent_ms: round1(summary.meanRtIncongruentMs),
+    mean_rt_neutral_ms: round1(summary.meanRtNeutralMs),
+    stroop_interference_effect_ms: round1(summary.stroopInterferenceEffectMs),
+    interference_vs_neutral_ms: round1(summary.interferenceVsNeutralMs),
+    facilitation_vs_neutral_ms: round1(summary.facilitationVsNeutralMs),
   }
 
   if (byBlock) {
