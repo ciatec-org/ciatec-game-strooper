@@ -18,10 +18,6 @@ export type ScoredTrial = TrialRecord & {
   block: BlockId
 }
 
-function round1(value: number): number {
-  return Math.round(value * 10) / 10
-}
-
 function meanRt(
   trials: readonly ScoredTrial[],
   condition: Condition,
@@ -39,7 +35,7 @@ function meanRt(
 
   if (rts.length === 0) return null
   const sum = rts.reduce((acc, rt) => acc + rt, 0)
-  return round1(sum / rts.length)
+  return sum / rts.length
 }
 
 function summarize(trials: readonly ScoredTrial[]): ScoreSummary {
@@ -56,17 +52,17 @@ function summarize(trials: readonly ScoredTrial[]): ScoreSummary {
 
   const stroopInterferenceEffectMs =
     meanRtIncongruentMs !== null && meanRtCongruentMs !== null
-      ? round1(meanRtIncongruentMs - meanRtCongruentMs)
+      ? meanRtIncongruentMs - meanRtCongruentMs
       : null
 
   const interferenceVsNeutralMs =
     meanRtIncongruentMs !== null && meanRtNeutralMs !== null
-      ? round1(meanRtIncongruentMs - meanRtNeutralMs)
+      ? meanRtIncongruentMs - meanRtNeutralMs
       : null
 
   const facilitationVsNeutralMs =
     meanRtNeutralMs !== null && meanRtCongruentMs !== null
-      ? round1(meanRtNeutralMs - meanRtCongruentMs)
+      ? meanRtNeutralMs - meanRtCongruentMs
       : null
 
   return {
@@ -84,7 +80,7 @@ function summarize(trials: readonly ScoredTrial[]): ScoreSummary {
 }
 
 /**
- * Session summary per telemetry.md.
+ * Session summary per telemetry.md, unrounded (rounding happens only at export).
  * Practice never enters totals or means (DD-06).
  * SIE is Stroop-only (TODO(GDD-15.19)).
  */
