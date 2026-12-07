@@ -40,6 +40,9 @@ export type TrialRunnerView = {
   phase: TrialState['phase']
   stimulus: Stimulus | null
   /** True after the last trial has completed. */
+    playerResponse: ColorId | null
+  isCorrect: boolean
+  timedOut: boolean
   isComplete: boolean
   /** Stimulus is painted and the first response will be accepted. */
   acceptingResponse: boolean
@@ -263,9 +266,13 @@ export function useTrialRunner(options: UseTrialRunnerOptions): TrialRunnerView 
     const trial = runner.trial
     if (!trial || trial.phase !== 'feedback') return
 
-    feedbackIdRef.current = setTimeout(() => {
-      dispatch({ type: 'trial', event: { type: 'FEEDBACK_END' } })
-    }, feedbackMsRef.current)
+  const duration = trial.timedOut
+  ? tokens.timing.omissionFeedbackMs
+  : feedbackMsRef.current
+
+feedbackIdRef.current = setTimeout(() => {
+  dispatch({ type: 'trial', event: { type: 'FEEDBACK_END' } })
+}, duration)
 
     return () => {
       if (feedbackIdRef.current !== null) {
@@ -350,13 +357,18 @@ export function useTrialRunner(options: UseTrialRunnerOptions): TrialRunnerView 
   const trial = runner.trial
   const acceptingResponse =
     trial?.phase === 'stimulus' && trial.onsetMs !== null
-
+  const playerResponse = trial?.playerResponse ?? null
+  const isCorrect = trial?.isCorrect ?? false
+  const timedOut = trial?.timedOut ?? false
   return {
     index,
     phase: trial?.phase ?? (isComplete ? 'done' : 'fixation'),
     stimulus: trial?.stimulus ?? null,
     isComplete,
     acceptingResponse,
+    playerResponse,
+    isCorrect,
+    timedOut,
     respond,
   }
 }

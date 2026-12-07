@@ -1,3 +1,4 @@
+import { tokens } from '../theme/tokens'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { COLOR_WORDS } from '../game/colors'
@@ -231,7 +232,7 @@ describe('useTrialRunner', () => {
   it('with feedback on, still emits one omission per trial (no skip)', async () => {
     const records: TrialRecord[] = []
     const stimuli = [stimulus, stimulus, stimulus, stimulus] as const
-    const feedbackMs = 300
+   const feedbackMs = tokens.timing.omissionFeedbackMs
 
     renderHook(() =>
       useTrialRunner({
