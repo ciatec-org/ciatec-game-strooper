@@ -41,7 +41,14 @@ export function BlockScreen({
     }
   }, [block, seed, blockIndex])
 
-  const { phase, stimulus, respond } = useTrialRunner({
+  const {
+  phase,
+  stimulus,
+  respond,
+  playerResponse,
+  isCorrect,
+  timedOut,
+} = useTrialRunner({
     stimuli,
     rng,
     feedback: block?.feedback ?? false,
@@ -67,11 +74,17 @@ export function BlockScreen({
         {phase === 'stimulus' && stimulus ? (
           <StimulusWord word={stimulus.word} inkColor={stimulus.inkColor} />
         ) : null}
-        {/* TODO(T-03.4.1): show hit / error / omission feedback (no color) during 'feedback'. */}
+        {phase === 'feedback' && timedOut ? (
+  <p role="status">Mais rápido</p>
+) : null}
       </div>
 
       {/* Always rendered so the buttons never move during the block (RNF02). */}
-      <ResponseButtons onResponse={respond} />
+     <ResponseButtons
+  onResponse={respond}
+  feedbackColor={phase === 'feedback' ? playerResponse : null}
+  feedbackCorrect={isCorrect}
+/>
     </main>
   )
 }

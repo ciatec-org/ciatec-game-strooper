@@ -4,19 +4,20 @@ import type { ColorId } from '../game/types'
 import styles from './ResponseButtons.module.css'
 
 export type ResponseButtonsProps = {
-  /**
-   * Called on pointerdown with the chosen color and the browser event
-   * timestamp (same clock as performance.now). Never wire this to click.
-   */
   onResponse: (color: ColorId, timeStamp: number) => void
+  feedbackColor?: ColorId | null
+  feedbackCorrect?: boolean
 }
-
 /**
  * Fixed 2×2 response pad (RNF02). Order comes from game/colors.ts and must
  * not change during a session. Press feedback is visual only; the response
  * is taken on pointerdown (timing.md).
  */
-export function ResponseButtons({ onResponse }: ResponseButtonsProps) {
+export function ResponseButtons({
+  onResponse,
+  feedbackColor = null,
+  feedbackCorrect = false,
+}: ResponseButtonsProps) {
   return (
     <div
       className={styles.root}
@@ -24,16 +25,24 @@ export function ResponseButtons({ onResponse }: ResponseButtonsProps) {
       aria-label={strings.responseButtons.groupLabel}
     >
       {COLOR_ORDER.map((color) => (
-        <button
-          key={color}
-          type="button"
-          className={styles.button}
-          onPointerDown={(event) => {
-            onResponse(color, event.timeStamp)
-          }}
-        >
-          {COLOR_WORDS[color]}
-        </button>
+     <button
+  key={color}
+  type="button"
+  className={[
+    styles.button,
+    feedbackColor === color
+      ? feedbackCorrect
+        ? styles.hit
+        : styles.error
+      : '',
+  ].filter(Boolean).join(' ')}
+  onPointerDown={(event) => onResponse(color, event.timeStamp)}
+>
+  {COLOR_WORDS[color]}
+  {feedbackColor === color && !feedbackCorrect ? (
+    <span className={styles.errorMark} aria-hidden="true">—</span>
+  ) : null}
+</button>
       ))}
     </div>
   )
