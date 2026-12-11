@@ -9,7 +9,8 @@ export const strings = {
     title: 'Configurações',
     participantCode: 'Código do participante',
     participantCodeRequired: 'Informe o código do participante para continuar.',
-    colorblindMode: 'Modo daltonismo (provisório)',
+    colorblindMode: 'Modo daltonismo',
+
     startSession: 'Iniciar sessão',
   },
   instructions: {
